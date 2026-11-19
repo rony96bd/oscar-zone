@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
         `💵 Amount: ${formatCurrency(base_amount)}`,
         `🚀 Regular Bonus: +${regular_bonus_pct}%`,
         promoPart,
-        `💰 Game Credit: *${Math.ceil(final_credit)}*`,
+        `💰 Game Credit: *${Math.round(final_credit)}*`,
         `💳 Payment: ${payment_name}`,
         tagPart,
         `⏰ Time: ${formatTime()}`,

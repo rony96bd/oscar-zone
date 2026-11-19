@@ -156,7 +156,7 @@ export async function calculateBonusPreview(
     }
   }
 
-  const regularBonusAmount = Math.round(amount * regularBonusPct / 100 * 100) / 100
+  const regularBonusAmount = Math.round((amount * regularBonusPct) / 100)
 
   let bestPromo = null
   let promoBonusPct = 0
@@ -204,12 +204,12 @@ export async function calculateBonusPreview(
 
     bestPromo = promo
     promoBonusPct = promo.bonus_percentage
-    promoBonusAmount = Math.round(amount * promoBonusPct / 100 * 100) / 100
+    promoBonusAmount = Math.round((amount * promoBonusPct) / 100)
     break
   }
 
-  const totalBonus = Math.round((regularBonusAmount + promoBonusAmount) * 100) / 100
-  const finalCredit = Math.ceil(amount + totalBonus)
+  const totalBonus = Math.round(regularBonusAmount + promoBonusAmount)
+  const finalCredit = Math.round(amount + totalBonus)
 
   return {
     regular_bonus_pct: regularBonusPct,
