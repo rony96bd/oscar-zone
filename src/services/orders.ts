@@ -141,8 +141,8 @@ export async function calculateBonusPreview(
   // Find the regular bonus if any
   const regularPromo = (promotions || []).find(p => p.type === 'regular')
   
-  // Default to 10 if no regular promotion is found in DB
-  let regularBonusPct = regularPromo ? regularPromo.bonus_percentage : 10
+  // Default to 0 if no regular promotion is active in DB
+  let regularBonusPct = regularPromo ? regularPromo.bonus_percentage : 0
 
   // Override with customer specific bonus if applicable
   if (customerId) {
