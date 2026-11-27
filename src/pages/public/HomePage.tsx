@@ -1,26 +1,28 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Zap, Star, ArrowRight, Shield, Clock, Trophy, Users, ChevronRight,
-  Download, Play, Gift, TrendingUp, MessageCircle, LogIn
+  Zap, Star, Shield, Clock, Trophy, Users, ChevronRight,
+  Play, Gift, TrendingUp, MessageCircle, LogIn
 } from 'lucide-react'
 import { fetchGames } from '@/services/games'
 import { fetchActivePromotions } from '@/services/promotions'
 import { GameCard } from '@/components/customer/GameCard'
-import { APP_NAME, APP_TAGLINE, APP_DESCRIPTION } from '@/lib/constants'
-import { useNavigate as useNav } from 'react-router-dom'
+import { APP_DESCRIPTION } from '@/lib/constants'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { BannerCarousel } from '@/components/ui/BannerCarousel'
 import { LiveActivityTicker } from '@/components/ui/LiveActivityTicker'
+import { HeroOffersShowcase } from '@/components/public/HeroOffersShowcase'
+import { detectPromotionTheme, isPublicPromotion } from '@/lib/holidayThemes'
+import { cn } from '@/lib/utils'
 
 export default function HomePage() {
   const { isAuthenticated } = useAuthStore()
-  const { 
-    allowRegistration, 
-    tickerPosition, 
-    referralCommissionEnabled, 
-    referralCustomBonusEnabled 
+  const {
+    allowRegistration,
+    tickerPosition,
+    referralCommissionEnabled,
+    referralCustomBonusEnabled,
   } = useSettingsStore()
   const navigate = useNavigate()
 
@@ -34,8 +36,9 @@ export default function HomePage() {
     queryFn: fetchActivePromotions,
   })
 
-  const pinnedPromos = promotions.filter(p => p.is_pinned)
-  const activePromo = promotions.find(p => p.type !== 'regular')
+  const publicPromotions = promotions.filter(isPublicPromotion)
+  const activePromo = publicPromotions.find((p) => p.type !== 'regular')
+  const activePromoTheme = activePromo ? detectPromotionTheme(activePromo) : null
 
   const handleLoadGame = (game: any) => {
     if (!isAuthenticated) {
@@ -67,20 +70,9 @@ export default function HomePage() {
           ))}
         </div>
 
-        <div className="relative text-center max-w-4xl mx-auto">
-          {/* Promo badges */}
-          {pinnedPromos.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-3 mb-6">
-              {pinnedPromos.map((promo: any) => (
-                <div key={promo.id} className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-neon-gold/40 bg-neon-gold/10">
-                  <Star className="h-4 w-4 text-neon-gold" fill="currentColor" />
-                  <span className="text-sm font-semibold text-neon-gold">
-                    {promo.bonus_percentage}% Bonus - {promo.name}! {promo.pin_text ? ` ${promo.pin_text}` : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="relative text-center max-w-4xl mx-auto w-full">
+          {/* Active Offers & US/UK Holiday Showcase */}
+          <HeroOffersShowcase promotions={promotions} isAuthenticated={isAuthenticated} />
 
           <h1 className="text-5xl sm:text-6xl md:text-7xl font-gaming font-bold tracking-tight mb-6 text-white">
             Top Up. <span className="text-gradient-blue">Play More.</span> <span className="text-gradient-gold">Win Big.</span>
@@ -143,28 +135,45 @@ export default function HomePage() {
       {tickerPosition === 'banner' && <LiveActivityTicker />}
 
       {/* ===== CURRENT PROMOTION ===== */}
-      {activePromo && (
+      {activePromo && activePromoTheme && (
         <section className="py-16 px-4">
           <div className="container mx-auto">
-            <div className="relative overflow-hidden rounded-2xl p-8 md:p-12">
-              <div className="absolute inset-0 bg-gradient-to-br from-neon-gold/20 via-neon-orange/10 to-transparent" />
-              <div className="absolute inset-0 border border-neon-gold/30 rounded-2xl" />
+            <div
+              className={cn(
+                'relative overflow-hidden rounded-2xl p-8 md:p-12 border bg-gradient-to-br',
+                activePromoTheme.cardGradient,
+                activePromoTheme.borderClass,
+                activePromoTheme.glowShadow
+              )}
+            >
               <div className="relative flex flex-col md:flex-row items-center justify-between gap-8">
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neon-gold/20 border border-neon-gold/40 text-xs font-semibold text-neon-gold mb-4">
-                    <Star className="h-3.5 w-3.5" fill="currentColor" />
-                    LIMITED TIME OFFER
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <div
+                      className={cn(
+                        'inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold uppercase tracking-wider',
+                        activePromoTheme.badgeClass
+                      )}
+                    >
+                      <span>{activePromoTheme.emoji}</span>
+                      {activePromoTheme.badgeLabel}
+                    </div>
+                    {activePromoTheme.isHoliday && activePromoTheme.holidayRegion && (
+                      <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-white/85 uppercase tracking-wider">
+                        {activePromoTheme.holidayRegion} Holiday
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-3xl md:text-4xl font-gaming font-bold text-white mb-3">
                     {activePromo.name}
                   </h2>
                   <p className="text-muted-foreground">{activePromo.description}</p>
                   <div className="flex items-center gap-3 mt-4">
-                    <div className="text-4xl font-gaming font-bold text-neon-gold">
+                    <div className={cn('text-4xl font-gaming font-bold', activePromoTheme.accentTextClass)}>
                       +{activePromo.bonus_percentage}%
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      extra on top of<br />your regular bonus
+                      extra bonus on<br />qualifying game loads
                     </div>
                   </div>
                 </div>
@@ -251,7 +260,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {[
-              { step: '01', icon: Play, title: 'Select Game', desc: 'Choose from 7 popular games. Download if you haven\'t already.' },
+              { step: '01', icon: Play, title: 'Select Game', desc: "Choose from 7 popular games. Download if you haven't already." },
               { step: '02', icon: Zap, title: 'Enter Username', desc: 'Enter your in-game username or select a saved account.' },
               { step: '03', icon: Shield, title: 'Pay & Upload', desc: 'Send payment via Chime, PayPal, or Cash App. Upload your screenshot.' },
               { step: '04', icon: Trophy, title: 'Game Loaded!', desc: 'We verify and load your account. Receive instant notification.' },
@@ -365,7 +374,7 @@ export default function HomePage() {
                           </div>
                           <div>
                             <p className="text-sm font-semibold text-white">Direct Account Credit</p>
-                            <p className="text-xs text-muted-foreground">Bonuses credited directly for game loading & play</p>
+                            <p className="text-xs text-muted-foreground">Bonuses credited directly for game loading &amp; play</p>
                           </div>
                         </div>
                       </div>
